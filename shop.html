@@ -40,6 +40,8 @@ body{font-family:var(--fb);background:var(--bk);color:var(--iv);-webkit-font-smo
 /* PRODUCT GRID */
 .products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:2rem;padding:0 2rem 4rem;max-width:1200px;margin:0 auto}
 .product-card{background:var(--ww);border:1px solid rgba(160,132,110,.08);border-radius:8px;overflow:hidden;transition:all .35s}
+.product-card{scroll-margin-top:6rem}
+.product-card.mall-featured{border-color:var(--pw)}
 .product-card:hover{box-shadow:0 12px 40px rgba(139,125,107,.1);transform:translateY(-4px)}
 .product-img{width:100%;aspect-ratio:3/4;background:var(--ch);display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:2.5rem;font-weight:300;color:var(--sm);font-style:italic;position:relative}
 .product-img .status-tag{position:absolute;top:16px;left:16px;background:var(--iv);color:var(--gold);font-family:var(--fb);font-size:.55rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;padding:5px 12px;border-radius:2px}
@@ -168,7 +170,7 @@ body{font-family:var(--fb);background:var(--bk);color:var(--iv);-webkit-font-smo
 <div class="collection-tabs">
   <button class="col-tab active" onclick="filterCollection('all',this)">All</button>
   <button class="col-tab" onclick="filterCollection('B.E.',this)">B.E.</button>
-  <button class="col-tab" onclick="filterCollection('Little B.E.',this)">Little B.E.</button>
+  <button class="col-tab" data-mall-collection="little-be" onclick="filterCollection('Little B.E.',this)">Little B.E.</button>
 </div>
 
 <div class="products-grid" id="productsGrid">
@@ -298,6 +300,7 @@ async function loadProducts() {
     const data = await res.json();
     allProducts = data.products || [];
     renderProducts(allProducts);
+    focusMallSelection();
   } catch (e) {
     document.getElementById('productsGrid').innerHTML = '<div class="loading-products">Unable to load products. Please refresh.</div>';
   }
@@ -331,6 +334,25 @@ function renderProducts(products) {
       </div>
     </div>`;
   }).join('');
+}
+
+function focusMallSelection() {
+  const params = new URLSearchParams(location.search);
+  const slug = params.get('product');
+  const littleBE = params.get('collection') === 'little-be';
+  if (!slug && !littleBE) return;
+  if (littleBE) {
+    const tab = document.querySelector('[data-mall-collection="little-be"]');
+    filterCollection('Little B.E.', tab);
+  }
+  const cards = [...document.querySelectorAll('.product-card')];
+  const card = littleBE ? cards[0] : cards.find(item => item.dataset.slug === slug);
+  if (!card) return;
+  const title = card.querySelector('.product-name');
+  card.classList.add('mall-featured');
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
+  card.scrollIntoView({ block: 'start' });
 }
 
 function filterCollection(col, el) {
